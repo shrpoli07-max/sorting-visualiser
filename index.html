@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sorting Algorithm Visualiser</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0f0f8;
+    --muted: #8888aa;
+    --blue: #4f8ef7;
+    --blue-dim: rgba(79,142,247,0.15);
+    --orange: #f7924f;
+    --orange-dim: rgba(247,146,79,0.15);
+    --green: #4fd68f;
+    --green-dim: rgba(79,214,143,0.12);
+    --pink: #e05fa0;
+    --pink-dim: rgba(224,95,160,0.15);
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Space Grotesk', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem 4rem;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+  header h1 {
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    background: linear-gradient(135deg, #fff 40%, var(--blue));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  header p {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.25rem;
+    width: 100%;
+    max-width: 760px;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+  }
+  .tab {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .18s;
+    letter-spacing: 0.02em;
+  }
+  .tab:hover { background: var(--surface2); color: var(--text); }
+  .tab.active {
+    background: var(--blue-dim);
+    border-color: var(--blue);
+    color: var(--blue);
+    font-weight: 500;
+  }
+
+  /* CONTROLS */
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 1rem;
+  }
+  .ctrl {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .ctrl label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .ctrl-row { display: flex; align-items: center; gap: 10px; }
+  .ctrl-row input[type=range] {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 3px;
+    background: var(--border2);
+    border-radius: 2px;
+    outline: none;
+  }
+  .ctrl-row input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--blue);
+    cursor: pointer;
+    transition: transform .15s;
+  }
+  .ctrl-row input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.3); }
+  .ctrl-val {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    min-width: 26px;
+    text-align: right;
+    color: var(--text);
+  }
+
+  /* BUTTONS */
+  .btn-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+  button {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border2);
+    background: var(--surface2);
+    color: var(--text);
+    cursor: pointer;
+    transition: all .15s;
+    letter-spacing: 0.02em;
+  }
+  button:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); background: var(--blue-dim); }
+  button:disabled { opacity: .3; cursor: not-allowed; }
+  button.primary {
+    background: var(--blue-dim);
+    border-color: var(--blue);
+    color: var(--blue);
+    font-weight: 500;
+  }
+  button.primary:hover:not(:disabled) { background: rgba(79,142,247,0.25); }
+
+  /* CANVAS */
+  #canvas-wrap {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  #vis-canvas {
+    width: 100%;
+    height: 200px;
+    display: block;
+    border-radius: 6px;
+  }
+
+  /* STEP INFO */
+  .step-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 1rem;
+  }
+  .step-msg {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    flex: 1;
+  }
+  .step-counter {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* LEGEND */
+  .legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+  }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .dot { width: 10px; height: 10px; border-radius: 2px; }
+  .dot-blue { background: var(--blue); }
+  .dot-orange { background: var(--orange); }
+  .dot-green { background: var(--green); }
+  .dot-pink { background: var(--pink); }
+
+  /* ALGO BOX */
+  .algo-section {
+    border-top: 1px solid var(--border);
+    padding-top: 1.25rem;
+  }
+  .algo-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .algo-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    background: var(--blue-dim);
+    color: var(--blue);
+    border: 1px solid rgba(79,142,247,0.3);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .algo-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .algo-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media(max-width:560px){ .algo-grid{ grid-template-columns:1fr; } .controls{ grid-template-columns:1fr; } }
+  .algo-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .algo-box h4 {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .algo-box pre {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.7;
+    white-space: pre-wrap;
+  }
+  .algo-box pre .kw { color: var(--pink); }
+  .algo-box pre .fn { color: var(--blue); }
+  .algo-box pre .op { color: var(--orange); }
+  .complexity-box { }
+  .complexity-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .complexity-row:last-child { border-bottom: none; }
+  .complexity-label { color: var(--muted); font-family: var(--mono); font-size: 11px; }
+  .complexity-val { font-family: var(--mono); font-size: 11px; color: var(--green); }
+  .complexity-val.bad { color: var(--orange); }
+
+  footer {
+    margin-top: 2rem;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Sorting Visualiser</h1>
+  <p>// bubble · selection · insertion</p>
+</header>
+
+<div class="card">
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-algo="bubble">bubble_sort()</button>
+    <button class="tab" data-algo="selection">selection_sort()</button>
+    <button class="tab" data-algo="insertion">insertion_sort()</button>
+  </div>
+
+  <div class="controls">
+    <div class="ctrl">
+      <label>Array size</label>
+      <div class="ctrl-row">
+        <input type="range" id="sizeSlider" min="5" max="50" value="18" step="1">
+        <span class="ctrl-val" id="sizeVal">18</span>
+      </div>
+    </div>
+    <div class="ctrl">
+      <label>Animation speed</label>
+      <div class="ctrl-row">
+        <input type="range" id="speedSlider" min="1" max="10" value="5" step="1">
+        <span class="ctrl-val" id="speedVal">5</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button id="genBtn">⟳ New array</button>
+    <button id="playBtn" class="primary">▶ Play</button>
+    <button id="pauseBtn" disabled>⏸ Pause</button>
+    <button id="prevBtn" disabled>← Prev</button>
+    <button id="nextBtn">Next →</button>
+    <button id="resetBtn">↺ Reset</button>
+  </div>
+
+  <div class="step-row">
+    <span class="step-msg" id="stepMsg">Press Play or use Prev / Next to step through the algorithm.</span>
+    <span class="step-counter" id="stepCounter">step 0 / 0</span>
+  </div>
+
+  <div id="canvas-wrap">
+    <canvas id="vis-canvas"></canvas>
+  </div>
+
+  <div class="legend">
+    <span class="legend-item"><span class="dot dot-blue"></span>comparing</span>
+    <span class="legend-item"><span class="dot dot-orange"></span>swapping</span>
+    <span class="legend-item"><span class="dot dot-green"></span>sorted</span>
+    <span class="legend-item"><span class="dot dot-pink"></span>min / key</span>
+  </div>
+
+  <div class="algo-section">
+    <div class="algo-header">
+      <span class="algo-badge" id="algoBadge">O(n²)</span>
+      <span class="algo-title" id="algoTitle">Bubble sort</span>
+    </div>
+    <div class="algo-grid">
+      <div class="algo-box">
+        <h4>Pseudocode</h4>
+        <pre id="algoCode"></pre>
+      </div>
+      <div class="algo-box complexity-box">
+        <h4>Complexity</h4>
+        <div id="complexityRows"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>Built for sorting algorithm study · step through each comparison</footer>
+
+<script>
+const ALGOS = {
+  bubble: {
+    label: 'Bubble sort',
+    badge: 'O(n²)',
+    code: `<span class="kw">for</span> i <span class="kw">from</span> 0 <span class="kw">to</span> n-1:
+  <span class="kw">for</span> j <span class="kw">from</span> 0 <span class="kw">to</span> n-i-2:
+    <span class="kw">if</span> arr[j] <span class="op">></span> arr[j+1]:
+      <span class="fn">swap</span>(arr[j], arr[j+1])
+  mark arr[n-i-1] <span class="kw">as</span> sorted`,
+    complexity: [
+      { label: 'Best case', val: 'O(n)', good: true },
+      { label: 'Average case', val: 'O(n²)', good: false },
+      { label: 'Worst case', val: 'O(n²)', good: false },
+      { label: 'Space', val: 'O(1)', good: true },
+      { label: 'Stable', val: 'Yes', good: true },
+    ],
+    generate(arr) {
+      const steps = [], a = [...arr], n = a.length, sorted = new Set();
+      for (let i = 0; i < n - 1; i++) {
+        for (let j = 0; j < n - i - 1; j++) {
+          steps.push({ arr: [...a], active: [j, j+1], sorted: [...sorted], msg: `Comparing index ${j} (${a[j]}) and ${j+1} (${a[j+1]})` });
+          if (a[j] > a[j+1]) {
+            [a[j], a[j+1]] = [a[j+1], a[j]];
+            steps.push({ arr: [...a], active: [j, j+1], swap: true, sorted: [...sorted], msg: `Swapped → ${a[j]} and ${a[j+1]}` });
+          }
+        }
+        sorted.add(n - 1 - i);
+      }
+      sorted.add(0);
+      steps.push({ arr: [...a], active: [], sorted: [...sorted], msg: '✓ Array sorted!' });
+      return steps;
+    }
+  },
+  selection: {
+    label: 'Selection sort',
+    badge: 'O(n²)',
+    code: `<span class="kw">for</span> i <span class="kw">from</span> 0 <span class="kw">to</span> n-1:
+  minIdx <span class="op">=</span> i
+  <span class="kw">for</span> j <span class="kw">from</span> i+1 <span class="kw">to</span> n-1:
+    <span class="kw">if</span> arr[j] <span class="op"><</span> arr[minIdx]:
+      minIdx <span class="op">=</span> j
+  <span class="fn">swap</span>(arr[i], arr[minIdx])`,
+    complexity: [
+      { label: 'Best case', val: 'O(n²)', good: false },
+      { label: 'Average case', val: 'O(n²)', good: false },
+      { label: 'Worst case', val: 'O(n²)', good: false },
+      { label: 'Space', val: 'O(1)', good: true },
+      { label: 'Stable', val: 'No', good: false },
+    ],
+    generate(arr) {
+      const steps = [], a = [...arr], n = a.length, sorted = new Set();
+      for (let i = 0; i < n - 1; i++) {
+        let m = i;
+        steps.push({ arr: [...a], active: [m], pivot: [i], sorted: [...sorted], msg: `Pass ${i+1}: finding minimum from index ${i}` });
+        for (let j = i + 1; j < n; j++) {
+          steps.push({ arr: [...a], active: [j], pivot: [m], sorted: [...sorted], msg: `Comparing ${a[j]} with current min ${a[m]}` });
+          if (a[j] < a[m]) {
+            m = j;
+            steps.push({ arr: [...a], active: [j], pivot: [m], sorted: [...sorted], msg: `New minimum: ${a[m]} at index ${m}` });
+          }
+        }
+        if (m !== i) {
+          [a[i], a[m]] = [a[m], a[i]];
+          steps.push({ arr: [...a], active: [i, m], swap: true, sorted: [...sorted], msg: `Placed minimum ${a[i]} at index ${i}` });
+        }
+        sorted.add(i);
+      }
+      sorted.add(n - 1);
+      steps.push({ arr: [...a], active: [], sorted: [...sorted], msg: '✓ Array sorted!' });
+      return steps;
+    }
+  },
+  insertion: {
+    label: 'Insertion sort',
+    badge: 'O(n²)',
+    code: `<span class="kw">for</span> i <span class="kw">from</span> 1 <span class="kw">to</span> n-1:
+  key <span class="op">=</span> arr[i]
+  j <span class="op">=</span> i <span class="op">-</span> 1
+  <span class="kw">while</span> j <span class="op">>=</span> 0 <span class="kw">and</span> arr[j] <span class="op">></span> key:
+    arr[j+1] <span class="op">=</span> arr[j]
+    j <span class="op">=</span> j <span class="op">-</span> 1
+  arr[j+1] <span class="op">=</span> key`,
+    complexity: [
+      { label: 'Best case', val: 'O(n)', good: true },
+      { label: 'Average case', val: 'O(n²)', good: false },
+      { label: 'Worst case', val: 'O(n²)', good: false },
+      { label: 'Space', val: 'O(1)', good: true },
+      { label: 'Stable', val: 'Yes', good: true },
+    ],
+    generate(arr) {
+      const steps = [], a = [...arr], n = a.length, sorted = new Set([0]);
+      steps.push({ arr: [...a], active: [0], pivot: [], sorted: [...sorted], msg: 'Index 0 is trivially sorted.' });
+      for (let i = 1; i < n; i++) {
+        const key = a[i]; let j = i - 1;
+        steps.push({ arr: [...a], active: [i], pivot: [], sorted: [...sorted], msg: `Inserting key = ${key} into sorted portion` });
+        while (j >= 0 && a[j] > key) {
+          a[j + 1] = a[j];
+          steps.push({ arr: [...a], active: [j+1, j], sorted: [...sorted], msg: `Shifted ${a[j+1]} right` });
+          j--;
+        }
+        a[j + 1] = key;
+        sorted.add(i);
+        steps.push({ arr: [...a], active: [j+1], pivot: [], sorted: [...sorted], msg: `Placed ${key} at index ${j+1}` });
+      }
+      steps.push({ arr: [...a], active: [], sorted: [...new Array(n).keys()], msg: '✓ Array sorted!' });
+      return steps;
+    }
+  }
+};
+
+const canvas = document.getElementById('vis-canvas');
+const ctx = canvas.getContext('2d');
+let algo = 'bubble', steps = [], stepIdx = 0, playing = false, timer = null, origArr = [];
+
+function rnd(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+function genArr() {
+  const n = +document.getElementById('sizeSlider').value;
+  const arr = Array.from({ length: n }, () => rnd(8, 100));
+  origArr = [...arr];
+  steps = ALGOS[algo].generate(arr);
+  stepIdx = 0;
+  stopPlay();
+  draw();
+  updateUI();
+}
+
+function getSpeed() { return 1100 - +document.getElementById('speedSlider').value * 100; }
+
+function draw() {
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.offsetWidth, H = canvas.offsetHeight;
+  if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
+    canvas.width = W * dpr; canvas.height = H * dpr; ctx.scale(dpr, dpr);
+  }
+  ctx.clearRect(0, 0, W, H);
+  const step = steps[stepIdx] || { arr: origArr, active: [], sorted: [], swap: false };
+  const a = step.arr, n = a.length;
+  if (!n) return;
+  const maxV = Math.max(...a);
+  const gap = Math.max(1, Math.floor(4 - n / 15));
+  const barW = (W - gap * (n - 1)) / n;
+  a.forEach((v, i) => {
+    const x = i * (barW + gap), h = (v / maxV) * (H - 8), y = H - h;
+    const isActive = step.active && step.active.includes(i);
+    const isSorted = step.sorted && step.sorted.includes(i);
+    const isPivot = step.pivot && step.pivot.includes(i);
+    if (isSorted) ctx.fillStyle = '#4fd68f';
+    else if (step.swap && isActive) ctx.fillStyle = '#f7924f';
+    else if (isActive) ctx.fillStyle = '#4f8ef7';
+    else if (isPivot) ctx.fillStyle = '#e05fa0';
+    else ctx.fillStyle = '#2a2a3e';
+    const r = Math.min(3, barW / 2);
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, barW, h, [r, r, 0, 0]);
+    else { ctx.moveTo(x + r, y); ctx.lineTo(x + barW - r, y); ctx.arcTo(x + barW, y, x + barW, y + r, r); ctx.lineTo(x + barW, y + h); ctx.lineTo(x, y + h); ctx.arcTo(x, y, x + r, y, r); ctx.closePath(); }
+    ctx.fill();
+  });
+  document.getElementById('stepMsg').textContent = step.msg || '';
+  document.getElementById('stepCounter').textContent = `step ${stepIdx} / ${steps.length - 1}`;
+}
+
+function updateUI() {
+  const a = ALGOS[algo];
+  document.getElementById('prevBtn').disabled = stepIdx <= 0;
+  document.getElementById('nextBtn').disabled = stepIdx >= steps.length - 1;
+  document.getElementById('playBtn').disabled = playing || stepIdx >= steps.length - 1;
+  document.getElementById('pauseBtn').disabled = !playing;
+  document.getElementById('algoBadge').textContent = a.badge;
+  document.getElementById('algoTitle').textContent = a.label;
+  document.getElementById('algoCode').innerHTML = a.code;
+  const cRows = document.getElementById('complexityRows');
+  cRows.innerHTML = a.complexity.map(c =>
+    `<div class="complexity-row"><span class="complexity-label">${c.label}</span><span class="complexity-val${c.good ? '' : ' bad'}">${c.val}</span></div>`
+  ).join('');
+}
+
+function stepFwd() { if (stepIdx < steps.length - 1) { stepIdx++; draw(); updateUI(); } }
+function stepBk() { if (stepIdx > 0) { stepIdx--; draw(); updateUI(); } }
+function startPlay() {
+  if (stepIdx >= steps.length - 1) return;
+  playing = true; updateUI();
+  timer = setInterval(() => { if (stepIdx >= steps.length - 1) { stopPlay(); return; } stepFwd(); }, getSpeed());
+}
+function stopPlay() { playing = false; clearInterval(timer); timer = null; updateUI(); }
+
+document.getElementById('tabs').addEventListener('click', e => {
+  const t = e.target.closest('[data-algo]'); if (!t) return;
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  t.classList.add('active'); algo = t.dataset.algo; genArr();
+});
+document.getElementById('genBtn').addEventListener('click', genArr);
+document.getElementById('playBtn').addEventListener('click', startPlay);
+document.getElementById('pauseBtn').addEventListener('click', stopPlay);
+document.getElementById('nextBtn').addEventListener('click', () => { stopPlay(); stepFwd(); });
+document.getElementById('prevBtn').addEventListener('click', () => { stopPlay(); stepBk(); });
+document.getElementById('resetBtn').addEventListener('click', () => { stopPlay(); stepIdx = 0; draw(); updateUI(); });
+document.getElementById('sizeSlider').addEventListener('input', e => { document.getElementById('sizeVal').textContent = e.target.value; genArr(); });
+document.getElementById('speedSlider').addEventListener('input', e => {
+  document.getElementById('speedVal').textContent = e.target.value;
+  if (playing) { stopPlay(); startPlay(); }
+});
+window.addEventListener('resize', draw);
+genArr();
+</script>
+</body>
+</html>
